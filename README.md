@@ -2,7 +2,7 @@
 
 An offline Android app for photographing a physical stack of trading cards: **all fronts → all backs → pair review → JPEG export**.
 
-[**Download CardPass 1.2 APK**](https://github.com/jtam2/cardpass/releases/download/v1.2/CardPass.apk) · [Install instructions](INSTALL.md) · [Verification](VERIFICATION.md)
+[**Download CardPass 1.2.1 APK**](https://github.com/jtam2/cardpass/releases/download/v1.2.1/CardPass.apk) · [Install instructions](INSTALL.md) · [Verification](VERIFICATION.md)
 
 <table><tr><td><img src="docs/screenshots/continuous-front-three.png" alt="Continuous front capture with saved count, shutter and Done" width="300"></td><td><img src="docs/screenshots/ui-review-bottom.png" alt="Front and back pair review with explicit confirmation" width="300"></td></tr></table>
 
@@ -37,7 +37,7 @@ The output is `build/CardPass.apk`. The script creates a personal development si
 
 ## Verification
 
-Version1.2 passed **443 Android instrumentation assertions and3 model tests**, including continuous front/back sessions, actual emulator camera capture, corrections, offline resume, JPEG ZIP exports, activity recreation, and stalled-save cancellation. See [VERIFICATION.md](VERIFICATION.md) for scope and limits.
+Version 1.2.1 passed **234 Android assertions and 3 model tests** focused on continuous capture, interruption recovery, corrections, export and upgrade, including a regression reproduced on 1.2. The prior 1.2 baseline passed 443 Android assertions. See [VERIFICATION.md](VERIFICATION.md) for scope and limits.
 
 The intended mounted phone, physical stack order, worn-card fidelity, and actual Drive upload/reopen still need manual acceptance. Start with three distinguishable cards.
 

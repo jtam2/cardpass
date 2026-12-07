@@ -1,4 +1,4 @@
-# Install CardPass 1.2
+# Install CardPass 1.2.1
 
 Requires Android 8.0 or later. Tested on Android 15; keep Android System WebView updated.
 
@@ -20,7 +20,7 @@ The ZIP contains separate front and back JPEGs named with stable card IDs. Each 
 
 ## Resume or recover
 
-Install version 1.2 over 1.1; do not uninstall first. Existing batches remain available.
+Install version 1.2.1 over 1.1 or 1.2; do not uninstall first. Existing batches remain available.
 
 Batches and photos stay on-device offline. If a camera request is interrupted, finish in the camera or tap **Cancel pending capture**, then retry; existing positions remain intact.
 
