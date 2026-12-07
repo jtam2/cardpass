@@ -65,6 +65,7 @@ public final class MainActivity extends Activity {
                 if (PAGE.equals(url)) {
                     ready = true;
                     ExportJob.attach(MainActivity.this);
+                    CaptureJob.attach(MainActivity.this);
                     restoreCapture();
                 }
             }
@@ -104,6 +105,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         ready = false;
         ExportJob.detach(this);
+        CaptureJob.detach(this);
         super.onDestroy();
     }
 
@@ -130,20 +132,7 @@ public final class MainActivity extends Activity {
         return new File(directory("captures"), name);
     }
 
-    private void finalizeCapture(String name) throws IOException {
-        // A camera may keep its descriptor after URI revocation. Never expose the final inode.
-        File destination = original(name);
-        if (!destination.createNewFile()) throw new IOException("Original already exists");
-        try (FileInputStream in = new FileInputStream(captureFile(name));
-             FileOutputStream out = new FileOutputStream(destination)) {
-            byte[] buffer = new byte[65536];
-            int count;
-            while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
-            out.getFD().sync();
-        }
-    }
-
-    private static void write(AtomicFile file, String value) throws IOException {
+    static void write(AtomicFile file, String value) throws IOException {
         FileOutputStream stream = file.startWrite();
         try {
             stream.write(value.getBytes(StandardCharsets.UTF_8));
@@ -200,6 +189,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void cancelCapture() {
             runOnUiThread(() -> {
                 try {
+                    if (CaptureJob.isBusy()) { captureFinishing(); return; }
                     if (pendingCapture.getBaseFile().exists()) {
                         JSONObject pending = new JSONObject(read(pendingCapture));
                         if (pending.optBoolean("complete")) { deliverCapture(); return; }
@@ -232,11 +222,7 @@ public final class MainActivity extends Activity {
         try {
             if (pendingCapture.getBaseFile().exists()) {
                 JSONObject pending = new JSONObject(read(pendingCapture));
-                if (pending.optBoolean("complete")) {
-                    deliverCapture();
-                    return;
-                }
-                web.evaluateJavascript("window.capturePending()", null);
+                restoreCapture();
                 return;
             }
             android.content.SharedPreferences sequence = getSharedPreferences("camera-sequence", MODE_PRIVATE);
@@ -269,16 +255,16 @@ public final class MainActivity extends Activity {
                 JSONObject pending = new JSONObject(read(pendingCapture));
                 if (pending.optInt("request", CAMERA) != request) return;
                 if (pending.optBoolean("complete")) { deliverCapture(); return; }
+                if (pending.optBoolean("finalizing")) { restoreCapture(); return; }
                 String name = pending.getString("file");
                 revokeUriPermission(CardFiles.uri("captures", name), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                if (result == RESULT_OK) finalizeCapture(name);
-                BitmapFactory.Options bounds = result == RESULT_OK ? bounds(original(name)) : new BitmapFactory.Options();
-                if (result == RESULT_OK && bounds.outWidth > 0 && bounds.outHeight > 0) {
-                    write(pendingCapture, pending.put("complete", true).toString());
-                    deliverCapture();
+                if (result == RESULT_OK) {
+                    CardFiles.freeze(this, name);
+                    write(pendingCapture, pending.put("finalizing", true).toString());
+                    CaptureJob.start(this, pending.toString());
                     return;
                 }
-                message(result == RESULT_OK ? "Camera returned no readable photo. No position changed." : "Capture canceled. No position changed.");
+                message("Capture canceled. No position changed.");
             } catch (Exception error) {
                 message("Could not finish the capture. No position changed.");
             }
@@ -325,11 +311,23 @@ public final class MainActivity extends Activity {
         }, false, false);
     }
 
+    void captureFinishing() {
+        if (ready) web.evaluateJavascript("window.captureFinishing()", null);
+    }
+
+    void captureJobFinished(String error) {
+        if (error != null) {
+            if (ready) web.evaluateJavascript("window.captureIdle()", null);
+            message(error);
+        } else restoreCapture();
+    }
+
     private void restoreCapture() {
         if (!ready || !pendingCapture.getBaseFile().exists()) return;
         try {
             JSONObject pending = new JSONObject(read(pendingCapture));
             if (pending.optBoolean("complete")) deliverCapture();
+            else if (pending.optBoolean("finalizing")) CaptureJob.start(this, pending.toString());
             else web.evaluateJavascript("window.capturePending()", null);
         } catch (Exception error) { message("Could not recover the pending capture. Original files are retained."); }
     }

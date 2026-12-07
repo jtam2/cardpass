@@ -114,6 +114,12 @@ window.receiveCapture = (payload) => {
 };
 
 window.captureIdle = () => { capturing = false; waitingCamera = false; render(); };
+window.captureFinishing = () => {
+  capturing = true;
+  waitingCamera = false;
+  window.nativeMessage('Saving photo…');
+  render();
+};
 window.capturePending = () => {
   capturing = true;
   waitingCamera = true;
