@@ -96,7 +96,7 @@ final class CameraPass extends FrameLayout {
                 public void onOpened(CameraDevice device){if(closed){device.close();return;}camera=device;configure();}
                 public void onDisconnected(CameraDevice device){device.close();post(()->fail("Camera disconnected. Tap Done and reopen this pass."));}
                 public void onError(CameraDevice device,int code){device.close();post(()->fail("Camera unavailable. Tap Done and reopen this pass."));}
-            },io);
+            },new Handler(Looper.getMainLooper()));
         }catch(Exception error){fail("Could not open the camera: "+error.getMessage());}
     }
     private void configure(){

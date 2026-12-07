@@ -4,7 +4,7 @@ An offline Android app for photographing a physical stack of trading cards: **al
 
 [**Download CardPass 1.2 APK**](https://github.com/jtam2/cardpass/releases/download/v1.2/CardPass.apk) · [Install instructions](INSTALL.md) · [Verification](VERIFICATION.md)
 
-<table><tr><td><img src="docs/screenshots/ui-fronts.png" alt="Front capture pass with a large capture button" width="300"></td><td><img src="docs/screenshots/ui-review-bottom.png" alt="Front and back pair review with explicit confirmation" width="300"></td></tr></table>
+<table><tr><td><img src="docs/screenshots/continuous-front-three.png" alt="Continuous front capture with saved count, shutter and Done" width="300"></td><td><img src="docs/screenshots/ui-review-bottom.png" alt="Front and back pair review with explicit confirmation" width="300"></td></tr></table>
 
 Screenshots show synthetic test cards in the actual Android app.
 
