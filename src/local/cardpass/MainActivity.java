@@ -290,11 +290,11 @@ public final class MainActivity extends Activity {
         web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         addContentView(cameraPass, new android.view.ViewGroup.LayoutParams(-1, -1));
         cameraPass.requestApplyInsets();
-        if (Build.VERSION.SDK_INT >= 30) getWindow().getInsetsController().setSystemBarsAppearance(0,
+        if (Build.VERSION.SDK_INT >= 30) getWindow().getInsetsController().setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
                 WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-        else getWindow().getDecorView().setSystemUiVisibility(0);
+        else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         getWindow().setStatusBarColor(0xff101725);
-        getWindow().setNavigationBarColor(0xff101725);
+        getWindow().setNavigationBarColor(0xfff4f6fb);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web.evaluateJavascript("window.captureIdle()", null);
     }
