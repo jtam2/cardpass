@@ -37,7 +37,7 @@ The output is `build/CardPass.apk`. The script creates a personal development si
 
 ## Verification
 
-Version 1.1 passed **307 Android instrumentation assertions and 3 model tests**; version 1.2 adds continuous capture and recovery checks, including actual emulator camera capture, corrections, offline resume, JPEG ZIP exports, activity recreation, and stalled-save cancellation. See [VERIFICATION.md](VERIFICATION.md) for scope and limits.
+Version1.2 passed **433 Android instrumentation assertions and3 model tests**, including continuous front/back sessions, actual emulator camera capture, corrections, offline resume, JPEG ZIP exports, activity recreation, and stalled-save cancellation. See [VERIFICATION.md](VERIFICATION.md) for scope and limits.
 
 The intended mounted phone, physical stack order, worn-card fidelity, and actual Drive upload/reopen still need manual acceptance. Start with three distinguishable cards.
 
