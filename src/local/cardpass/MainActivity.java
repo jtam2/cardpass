@@ -238,7 +238,8 @@ public final class MainActivity extends Activity {
     }
 
     private void startCapture(String target) {
-        if (cameraPass != null || cameraStopping) return;
+        if (cameraPass != null) return;
+        if (cameraStopping) { web.evaluateJavascript("window.captureIdle()", null); message("Camera is closing. Try again in a moment."); return; }
         if (ExportJob.isBusy()) { ExportJob.attach(this); return; }
         try {
             if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
