@@ -214,7 +214,7 @@ public final class MainActivity extends Activity {
                                 Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                         pendingCapture.delete();
                     }
-                    web.evaluateJavascript("window.captureIdle()", null);
+                    syncCaptureLock();
                     message("Pending capture canceled. No position changed.");
                 } catch (Exception error) { message("Could not cancel the pending capture. Try again."); }
             });
@@ -225,7 +225,7 @@ public final class MainActivity extends Activity {
                 try {
                     if (name.equals(new JSONObject(read(pendingCapture)).getString("file"))) pendingCapture.delete();
                 } catch (Exception ignored) { }
-                web.evaluateJavascript("window.captureIdle()", null);
+                syncCaptureLock();
                 if (cameraPass != null) cameraPass.saved(passCount());
             });
         }
@@ -239,7 +239,7 @@ public final class MainActivity extends Activity {
 
     private void startCapture(String target) {
         if (cameraPass != null) return;
-        if (cameraStopping) { web.evaluateJavascript("window.captureIdle()", null); message("Camera is closing. Try again in a moment."); return; }
+        if (cameraStopping) { syncCaptureLock(); message("Camera is closing. Try again in a moment."); return; }
         if (ExportJob.isBusy()) { ExportJob.attach(this); return; }
         try {
             if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -269,13 +269,13 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             pendingCapture.delete();
             message("Could not open the camera. No position changed.");
-            web.evaluateJavascript("window.captureIdle()", null);
+            syncCaptureLock();
         }
     }
 
     private void startCameraPass(String target) throws Exception {
         if (cameraPass != null) return;
-        if (cameraStopping) { web.evaluateJavascript("window.captureIdle()", null); message("Camera is closing. Try again in a moment."); return; }
+        if (cameraStopping) { syncCaptureLock(); message("Camera is closing. Try again in a moment."); return; }
         if (pendingCapture.getBaseFile().exists()) { restoreCapture(); return; }
         JSONObject requested = new JSONObject(target);
         if (!requested.optString("side").matches("front|back")) throw new IOException("Invalid capture side");
@@ -297,7 +297,7 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(0xff101725);
         getWindow().setNavigationBarColor(0xfff4f6fb);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        web.evaluateJavascript("window.captureIdle()", null);
+        syncCaptureLock();
     }
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
@@ -305,8 +305,8 @@ public final class MainActivity extends Activity {
         if (request != 9) return;
         String target = permissionTarget; permissionTarget = null;
         if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && target != null) {
-            try { startCapture(target); } catch (Exception error) { message("Could not open camera. Try again."); web.evaluateJavascript("window.captureIdle()", null); }
-        } else { message("Camera permission is needed for a continuous pass. Allow Camera in Android app settings, then retry."); web.evaluateJavascript("window.captureIdle()", null); }
+            try { startCapture(target); } catch (Exception error) { message("Could not open camera. Try again."); syncCaptureLock(); }
+        } else { message("Camera permission is needed for a continuous pass. Allow Camera in Android app settings, then retry."); syncCaptureLock(); }
     }
 
     private int passCount() {
@@ -329,6 +329,7 @@ public final class MainActivity extends Activity {
             JSONObject pending = new JSONObject().put("batch",passTarget.getString("batch")).put("side",passTarget.getString("side"))
                     .put("index",index).put("operation","insert").put("file",name).put("embedded",true);
             write(pendingCapture,pending.toString());
+            captureFinishing();
             cameraPass.capture(name);
         } catch (Exception error) { message("Could not start photo. No position changed."); }
     }
@@ -353,7 +354,7 @@ public final class MainActivity extends Activity {
             }
         } catch (Exception ignored) { }
         if (cameraPass != null) cameraPass.failure(error);
-        if (ready) web.evaluateJavascript("window.captureIdle()",null);
+        if (ready) syncCaptureLock();
         message(error);
     }
 
@@ -369,7 +370,7 @@ public final class MainActivity extends Activity {
                 WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
                 WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        if (ready) web.evaluateJavascript("window.captureIdle()",null);
+        if (ready) syncCaptureLock();
     }
 
     void passCameraStopped() {
@@ -399,7 +400,7 @@ public final class MainActivity extends Activity {
                 message("Could not finish the capture. No position changed.");
             }
             pendingCapture.delete();
-            web.evaluateJavascript("window.captureIdle()", null);
+            syncCaptureLock();
         }
         if (request == SAVE) {
             String name = saving;
@@ -445,6 +446,11 @@ public final class MainActivity extends Activity {
         }, false, false);
     }
 
+    private void syncCaptureLock() {
+        if (ready) web.evaluateJavascript(pendingCapture.getBaseFile().exists() || CaptureJob.isBusy()
+                ? "window.captureFinishing()" : "window.captureIdle()", null);
+    }
+
     void captureFinishing() {
         if (ready) web.evaluateJavascript("window.captureFinishing()", null);
     }
@@ -452,7 +458,7 @@ public final class MainActivity extends Activity {
     void captureJobFinished(String error) {
         if (error != null) {
             if (cameraPass != null) cameraPass.failure(error);
-            if (ready) web.evaluateJavascript("window.captureIdle()", null);
+            if (ready) syncCaptureLock();
             message(error);
         } else restoreCapture();
     }
@@ -466,7 +472,7 @@ public final class MainActivity extends Activity {
             else if (pending.optBoolean("embedded") && cameraPass == null && !cameraStopping) {
                 File file = captureFile(pending.getString("file"));
                 if (file.length() > 0) passPhotoReady(pending.getString("file"));
-                else { pendingCapture.delete(); web.evaluateJavascript("window.captureIdle()", null); message("Capture was interrupted before saving. Previous photos are intact."); }
+                else { pendingCapture.delete(); syncCaptureLock(); message("Capture was interrupted before saving. Previous photos are intact."); }
             } else web.evaluateJavascript("window.capturePending()", null);
         } catch (Exception error) { message("Could not recover the pending capture. Original files are retained."); }
     }
@@ -476,6 +482,7 @@ public final class MainActivity extends Activity {
         try {
             JSONObject pending = new JSONObject(read(pendingCapture));
             if (pending.optBoolean("complete")) {
+                captureFinishing();
                 web.evaluateJavascript("window.receiveCapture(" + JSONObject.quote(pending.toString()) + ")", null);
             }
         } catch (Exception error) {
