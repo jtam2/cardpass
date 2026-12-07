@@ -2,11 +2,11 @@
 
 App build inputs: `a0b6fa8cf8c7929534b6c93c15d44dbb273be39e`. APK SHA-256: `7dfc409a21fda012935aa7231c1be3a3bbd0ec41e0f9d970438242ddf1cf7498`. Version 1.2.1 / code 4; same signing certificate as 1.1 and 1.2.
 
-**234 Android assertions and 3 model tests passed on this exact APK.** These are fresh focused checks of capture, checkpoint ownership, pause/resume, corrections, failure recovery, and upgrade; the broader 443-assertion 1.2 suite below is historical baseline evidence, not a claim that every check was rerun on 1.2.1.
+**258 Android assertions and 3 model tests passed on this exact APK.** These are fresh focused checks of capture, checkpoint ownership, pause/resume, corrections, failure recovery, and upgrade; the broader 443-assertion 1.2 suite below is historical baseline evidence, not a claim that every check was rerun on 1.2.1.
 
 Independent review found CODE-001: leaving the camera during a pending batch acknowledgement could unlock Remove extra and invalidate the saved append position. The new test reproduces the missing lock on 1.2. On 1.2.1 it takes a real emulator camera photo, deliberately delays the JavaScript batch acknowledgement, presses Home, reopens the same Activity, verifies editing remains disabled and removal has no effect, commits the photo exactly once, verifies repeated delivery cannot duplicate it, and resumes capture. All 13 assertions pass. The delay is controlled; no physical camera timing claim is made.
 
-The repair makes the durable capture checkpoint own the edit lock, including during shutdown, permission/closing callbacks, recovery and acknowledgement. The UI layout and capture/export format are unchanged. The complete three-front/three-back journey saved through DocumentsUI; the actual destination ZIP reopened with six paired 1392×1856 JPEGs, three distinct IDs, and files under 15 MB. In-place upgrade from 1.2 preserved the seeded partial batch and IDs. APK signing v2/v3 and the matching certificate were verified.
+The repair makes the durable capture checkpoint own the edit lock, including during shutdown, permission/closing callbacks, recovery and acknowledgement. The UI layout and capture/export format are unchanged. The complete three-front/three-back journey saved through DocumentsUI; the actual destination ZIP reopened with six paired 1392×1856 JPEGs, three distinct IDs, and files under 15 MB. In-place upgrade from 1.2 preserved the seeded partial batch and IDs. A separate direct upgrade from 1.1 to this exact APK preserved complete batch metadata, IDs and all six original-image hashes. Denying Camera permission with an existing six-photo batch preserved metadata and original hashes; granting permission and retrying appended exactly one new front. APK signing v2/v3 and the matching certificate were verified.
 
 | Fresh runner / phase | Passing assertions |
 | --- | ---: |
@@ -27,6 +27,8 @@ The repair makes the durable capture checkpoint own the edit lock, including dur
 | ContinuousRunner-upgrade | 1 |
 | ContinuousRecoveryRunner-early | 14 |
 | FlowRunner-partial | 3 |
+
+Supplemental phases: upgrade-seed 1, upgrade-preserve 7, deny-seeded 12, retry-seeded 4 assertions. The retry fixture initializes accessibility before pressing native controls.
 
 A first repair-test attempt retained the pending checkpoint intentionally left by the failing old-build reproduction; the test fixture now resets that checkpoint before seeding its new batch. The complete final focused run passes. No real card photos or user batch data were used or deleted.
 
