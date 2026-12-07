@@ -125,6 +125,24 @@ public final class MainActivity extends Activity {
         return new File(directory("originals"), name);
     }
 
+    private File captureFile(String name) throws IOException {
+        if (!name.matches("[a-f0-9-]{36}\\.jpg")) throw new IOException("Invalid capture file");
+        return new File(directory("captures"), name);
+    }
+
+    private void finalizeCapture(String name) throws IOException {
+        // A camera may keep its descriptor after URI revocation. Never expose the final inode.
+        File destination = original(name);
+        if (!destination.createNewFile()) throw new IOException("Original already exists");
+        try (FileInputStream in = new FileInputStream(captureFile(name));
+             FileOutputStream out = new FileOutputStream(destination)) {
+            byte[] buffer = new byte[65536];
+            int count;
+            while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+            out.getFD().sync();
+        }
+    }
+
     private static void write(AtomicFile file, String value) throws IOException {
         FileOutputStream stream = file.startWrite();
         try {
@@ -204,11 +222,11 @@ public final class MainActivity extends Activity {
                 }
             }
             String name = UUID.randomUUID() + ".jpg";
-            File file = original(name);
+            File file = captureFile(name);
             if (!file.createNewFile()) throw new IOException("Cannot reserve camera file");
             JSONObject pending = new JSONObject(target).put("file", name);
             write(pendingCapture, pending.toString());
-            Uri uri = CardFiles.uri("originals", name);
+            Uri uri = CardFiles.uri("captures", name);
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             intent.putExtra(MediaStore.EXTRA_OUTPUT, uri);
             intent.setClipData(ClipData.newRawUri("Card photo", uri));
@@ -227,8 +245,9 @@ public final class MainActivity extends Activity {
             try {
                 JSONObject pending = new JSONObject(read(pendingCapture));
                 String name = pending.getString("file");
-                revokeUriPermission(CardFiles.uri("originals", name), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                BitmapFactory.Options bounds = bounds(original(name));
+                revokeUriPermission(CardFiles.uri("captures", name), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                if (result == RESULT_OK) finalizeCapture(name);
+                BitmapFactory.Options bounds = result == RESULT_OK ? bounds(original(name)) : new BitmapFactory.Options();
                 if (result == RESULT_OK && bounds.outWidth > 0 && bounds.outHeight > 0) {
                     write(pendingCapture, pending.put("complete", true).toString());
                     deliverCapture();

@@ -23,8 +23,8 @@ public final class CardFiles extends ContentProvider {
         List<String> path = uri.getPathSegments();
         if (path.size() == 2) {
             String name = path.get(1);
-            if (path.get(0).equals("originals") && name.matches("[a-f0-9-]{36}\\.jpg")) {
-                return new File(new File(getContext().getFilesDir(), "originals"), name);
+            if (path.get(0).equals("captures") && name.matches("[a-f0-9-]{36}\\.jpg")) {
+                return new File(new File(getContext().getFilesDir(), "captures"), name);
             }
             if (path.get(0).equals("exports") && name.matches("CardPass-[a-f0-9-]{36}\\.zip")) {
                 return new File(new File(getContext().getFilesDir(), "exports"), name);
