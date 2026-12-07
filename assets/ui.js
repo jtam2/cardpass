@@ -14,6 +14,7 @@ try {
 }
 let view = state?.active ? 'front' : 'list';
 let capturing = false;
+let waitingCamera = false;
 let exporting = false;
 let retryCapture = null;
 let observer;
@@ -84,6 +85,7 @@ function show(nextView) {
 
 function startCapture(batch, side, index, operation) {
   capturing = true;
+  waitingCamera = true;
   window.nativeMessage('Take the photo in the camera, then confirm it to return to CardPass.');
   render();
   native.capture(JSON.stringify({ batch: batch.id, side, index, operation }));
@@ -92,6 +94,7 @@ function startCapture(batch, side, index, operation) {
 window.receiveCapture = (payload) => {
   if (loadFailed) return;
   const capture = JSON.parse(payload);
+  waitingCamera = false;
   const batch = state.batches.find((item) => item.id === capture.batch);
   if (!batch) {
     window.nativeMessage('The photo was retained, but its batch could not be found.');
@@ -110,7 +113,13 @@ window.receiveCapture = (payload) => {
   native.acknowledge(capture.file);
 };
 
-window.captureIdle = () => { capturing = false; render(); };
+window.captureIdle = () => { capturing = false; waitingCamera = false; render(); };
+window.capturePending = () => {
+  capturing = true;
+  waitingCamera = true;
+  window.nativeMessage('A photo is still pending. Finish it in your camera, or cancel the pending capture here to retry.');
+  render();
+};
 window.exportBusy = () => { exporting = true; render(); };
 window.exportIdle = () => { exporting = false; render(); };
 
@@ -213,6 +222,7 @@ function render() {
   }
   const batch = state.batches.find((item) => item.id === state.active);
   const blocked = capturing || exporting;
+  if (waitingCamera) button(main, 'Cancel pending capture', () => native.cancelCapture());
   if (retryCapture) button(main, 'Retry saving captured photo', () => window.receiveCapture(retryCapture));
   if (view === 'list' || !batch) {
     main.append(element('h2', 'Your batches'), element('p', 'One stack. Two passes. Every card paired.', 'muted'));

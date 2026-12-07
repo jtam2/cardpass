@@ -65,7 +65,7 @@ public final class MainActivity extends Activity {
                 if (PAGE.equals(url)) {
                     ready = true;
                     ExportJob.attach(MainActivity.this);
-                    deliverCapture();
+                    restoreCapture();
                 }
             }
         });
@@ -197,6 +197,22 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> startCapture(target));
         }
 
+        @JavascriptInterface public void cancelCapture() {
+            runOnUiThread(() -> {
+                try {
+                    if (pendingCapture.getBaseFile().exists()) {
+                        JSONObject pending = new JSONObject(read(pendingCapture));
+                        if (pending.optBoolean("complete")) { deliverCapture(); return; }
+                        revokeUriPermission(CardFiles.uri("captures", pending.getString("file")),
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                        pendingCapture.delete();
+                    }
+                    web.evaluateJavascript("window.captureIdle()", null);
+                    message("Pending capture canceled. No position changed.");
+                } catch (Exception error) { message("Could not cancel the pending capture. Try again."); }
+            });
+        }
+
         @JavascriptInterface public void acknowledge(String name) {
             runOnUiThread(() -> {
                 try {
@@ -220,18 +236,24 @@ public final class MainActivity extends Activity {
                     deliverCapture();
                     return;
                 }
+                web.evaluateJavascript("window.capturePending()", null);
+                return;
             }
+            android.content.SharedPreferences sequence = getSharedPreferences("camera-sequence", MODE_PRIVATE);
+            int previous = sequence.getInt("last", 999);
+            int request = previous >= 65534 ? 1000 : previous + 1;
+            if (!sequence.edit().putInt("last", request).commit()) throw new IOException("Cannot save camera request");
             String name = UUID.randomUUID() + ".jpg";
             File file = captureFile(name);
             if (!file.createNewFile()) throw new IOException("Cannot reserve camera file");
-            JSONObject pending = new JSONObject(target).put("file", name);
+            JSONObject pending = new JSONObject(target).put("file", name).put("request", request);
             write(pendingCapture, pending.toString());
             Uri uri = CardFiles.uri("captures", name);
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             intent.putExtra(MediaStore.EXTRA_OUTPUT, uri);
             intent.setClipData(ClipData.newRawUri("Card photo", uri));
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            startActivityForResult(intent, CAMERA);
+            startActivityForResult(intent, request);
         } catch (Exception error) {
             pendingCapture.delete();
             message("Could not open the camera. No position changed.");
@@ -241,9 +263,12 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == CAMERA) {
+        if (request == CAMERA || request >= 1000) {
+            if (!pendingCapture.getBaseFile().exists()) return;
             try {
                 JSONObject pending = new JSONObject(read(pendingCapture));
+                if (pending.optInt("request", CAMERA) != request) return;
+                if (pending.optBoolean("complete")) { deliverCapture(); return; }
                 String name = pending.getString("file");
                 revokeUriPermission(CardFiles.uri("captures", name), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                 if (result == RESULT_OK) finalizeCapture(name);
@@ -300,6 +325,15 @@ public final class MainActivity extends Activity {
         }, false, false);
     }
 
+    private void restoreCapture() {
+        if (!ready || !pendingCapture.getBaseFile().exists()) return;
+        try {
+            JSONObject pending = new JSONObject(read(pendingCapture));
+            if (pending.optBoolean("complete")) deliverCapture();
+            else web.evaluateJavascript("window.capturePending()", null);
+        } catch (Exception error) { message("Could not recover the pending capture. Original files are retained."); }
+    }
+
     private void deliverCapture() {
         if (!ready || !pendingCapture.getBaseFile().exists()) return;
         try {
@@ -350,6 +384,7 @@ public final class MainActivity extends Activity {
     }
 
     private void startExport(String pairs, boolean save) {
+        if (saving != null) { message("Finish or cancel the Android save destination before starting another export."); return; }
         if (ExportJob.isBusy()) { ExportJob.attach(this); return; }
         ExportJob.start(this, () -> {
             File archive = new File(directory("exports"), "CardPass-" + UUID.randomUUID() + ".zip");

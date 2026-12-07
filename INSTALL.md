@@ -24,3 +24,5 @@ Record `git rev-parse HEAD`, the APK path and SHA-256, model test output, APK si
 The APK declares Android 8.0 or newer; automated device testing used Android 15. Keep Android System WebView updated. Use a small three-card batch before processing valuable cards. Save ZIP copies the archive through Android's document picker; keep CardPass open until it reports completion. Share ZIP hands the archive to the chosen app; CardPass cannot verify a Drive upload. Open the transferred ZIP on your computer before treating transfer as complete. There is no automatic cleanup or cloud sync.
 
 Native integration test sources and their test-only emulator commands are in `tests/android/README.md`.
+
+If a capture is interrupted and CardPass shows a pending-photo message, finish in the camera or use Cancel pending capture before retrying. Cancellation leaves existing photos and positions intact; a late result from the canceled request is ignored. Finish or cancel an open Android save picker before starting another export.
