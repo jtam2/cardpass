@@ -41,7 +41,7 @@ p { margin:0 0 12px; }
 .capture-slot figure { grid-row:1; }
 .capture-slot img { height:128px; }
 .capture-slot img:not([src]):not(.unavailable) { opacity:0; }
-figcaption { display:none; }
+.capture-slot figcaption { display:none; }
 .slot-info { min-width:0; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; }
 .slot-info h3 { font-size:17px; margin:0 0 3px; }
 .slot-info .id-small { color:var(--muted); font-size:12px; margin:0 0 9px; overflow-wrap:anywhere; }
