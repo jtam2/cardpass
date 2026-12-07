@@ -35,3 +35,7 @@ See [VERIFICATION.md](VERIFICATION.md) for the tested revision, APK SHA-256, exe
 To rebuild the source: run `node --test tests/model.test.js`, then `python3 build.py` with Android SDK 36/build-tools 36.0.0 and JDK 17. Set `ANDROID_SDK_ROOT` and `JAVA_HOME` for your installation. Keep your signing key selected through `CARDPASS_SIGNING_DIR` to produce upgrades for your own builds. The published APK uses the maintainer's personal signing key, which is not included in this repository; a build signed with another key cannot update it in place.
 
 Never run the included instrumentation tests on a phone holding real card batches: they replace metadata with synthetic fixtures.
+
+### Camera processing
+
+Pixel Camera features such as HDR+, Night Sight, and Super Res Zoom depend on the Pixel Camera app and device; CardPass does not guarantee the same processing or enable these extra modes. Normal device-processed Camera2 JPEG output remains in use.

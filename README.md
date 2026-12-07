@@ -48,6 +48,8 @@ The intended mounted phone, physical stack order, worn-card fidelity, and actual
 
 ## Camera zoom and processing
 
+Pixel Camera features such as HDR+, Night Sight, and Super Res Zoom depend on the Pixel Camera app and device; CardPass does not guarantee the same processing or enable these extra modes.
+
 Use the minus/plus controls or slider below the live preview to change framing. The ratio button resets to 1×. CardPass remembers the last supported zoom between front and back passes. Zoom stays fixed while a photo saves; capture waits for a preview frame at the selected zoom. The available range comes from the phone: zooming wider than 1× is available only if its camera exposes that range. Some zoom may be digital and can reduce detail.
 
 CardPass receives the phone's normal processed JPEG output through Camera2, rather than raw sensor data. Zoom does not add or disable a photo-processing mode. Exposure, color and other processing are handled by the device's camera pipeline. This does not guarantee identical output to the manufacturer's camera app, which may add proprietary computational processing. No Night mode, face retouch, generative alteration or paid image service is added.

@@ -39,6 +39,8 @@ Fresh recovery tests include same-activity Home/reopen while a real photo awaits
 | ZoomRunner-remembered | 11 |
 | ContinuousRecoveryRunner-early | 14 |
 
+Pixel Camera features such as HDR+, Night Sight, and Super Res Zoom depend on the Pixel Camera app and device; CardPass does not guarantee the same processing or enable these extra modes.
+
 The app continues to receive standard processed JPEGs through Camera2's still-capture template. The change adds only zoom controls to preview/still requests and leaves the existing exposure/effect/JPEG settings in place. It does not claim the complete processing of Pixel Camera or another manufacturer's camera app, and does not add Night, beauty, HDR extensions or generative edits. Android documents [zoom ratio and crop-region controls](https://developer.android.com/reference/android/hardware/camera2/CaptureRequest#CONTROL_ZOOM_RATIO) separately from [optional vendor camera extensions](https://developer.android.com/media/camera/camera2/extensions-api).
 
 The preceding release was reported working on a Pixel9a. This new APK still needs a physical check of real zoom range, preview-to-photo framing, focus/condition fidelity, stack order and actual Drive transfer. No physical-phone acceptance of1.3 is recorded. The native APK remains the acceptance artifact because the installed delivery coordinator can register only HTTP previews.
