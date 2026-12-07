@@ -1,0 +1,20 @@
+html { color-scheme: light; background: #f5f6ef; color: #172923; font: 16px system-ui, sans-serif; }
+body { margin: 0; }
+header { padding: 1rem; background: #172923; color: white; }
+h1, h2, p { margin: 0 0 .65rem; }
+header h1, #status { margin: 0; }
+#status:not(:empty) { margin-top: .5rem; }
+main { max-width: 44rem; margin: auto; padding: 1rem; }
+button { min-height: 44px; border: 1px solid #567065; border-radius: .45rem; background: white; color: #172923; font: inherit; padding: .45rem .75rem; }
+button:disabled { opacity: .55; }
+button[aria-pressed=true], .primary { background: #235543; color: white; }
+nav, .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.slot { background: white; border-radius: .6rem; padding: .75rem; margin: .75rem 0; }
+.slot .actions { margin: .5rem 0 0; }
+.photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+figure { margin: 0; }
+img { display: block; width: 100%; height: 10rem; object-fit: contain; background: #edf0e9; border-radius: .4rem; }
+figcaption { margin-top: .3rem; }
+.warning { color: #8b331a; }
+.capture { position: sticky; top: 0; padding: .5rem 0; background: #f5f6ef; }
+.capture button { width: 100%; }
