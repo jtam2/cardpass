@@ -91,6 +91,7 @@ window.receiveCapture = (payload) => {
 };
 
 window.captureIdle = () => { capturing = false; render(); };
+window.exportBusy = () => { exporting = true; render(); };
 window.exportIdle = () => { exporting = false; render(); };
 
 function photo(file, label) {

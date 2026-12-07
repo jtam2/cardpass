@@ -20,3 +20,7 @@ Use the APK and source revision identified by the operator, the intended mounted
 ## Operator evidence
 
 Record `git rev-parse HEAD`, the APK path and SHA-256, model test output, APK signature verification output, and emulator observations before giving Jacob the APK. On the emulator, exercise the actual system camera result, launch and relaunch with a saved batch, pair review, save and reopen a ZIP, and try the undersized image fixture. Record any unavailable fixture or camera capability as a verification gap. Use the Android device for acceptance.
+
+The APK declares Android 8.0 or newer; automated device testing used Android 15. Keep Android System WebView updated. Use a small three-card batch before processing valuable cards. Save ZIP copies the archive through Android's document picker; keep CardPass open until it reports completion. Share ZIP hands the archive to the chosen app; CardPass cannot verify a Drive upload. Open the transferred ZIP on your computer before treating transfer as complete. There is no automatic cleanup or cloud sync.
+
+Native integration test sources and their test-only emulator commands are in `tests/android/README.md`.

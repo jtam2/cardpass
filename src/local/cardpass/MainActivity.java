@@ -222,19 +222,36 @@ public final class MainActivity extends Activity {
             String name = saving;
             saving = null;
             if (result == RESULT_OK && data != null && data.getData() != null && name != null) {
-                try (FileInputStream source = new FileInputStream(new File(directory("exports"), name));
-                     OutputStream destination = getContentResolver().openOutputStream(data.getData(), "wt")) {
-                    if (destination == null) throw new IOException("Destination unavailable");
-                    byte[] buffer = new byte[65536];
-                    int count;
-                    while ((count = source.read(buffer)) != -1) destination.write(buffer, 0, count);
-                    destination.flush();
-                } catch (Exception error) {
-                    message("Could not save the ZIP. Your batch is still available.");
-                    return;
-                }
-                message("ZIP saved.");
+                saveExport(name, data.getData());
             }
+        }
+    }
+
+    private void saveExport(String name, Uri destinationUri) {
+        exporting = true;
+        web.evaluateJavascript("window.exportBusy()", null);
+        message("Saving ZIP… Keep CardPass open until saving finishes.");
+        new Thread(() -> {
+            try (FileInputStream source = new FileInputStream(new File(directory("exports"), name));
+                 OutputStream destination = getContentResolver().openOutputStream(destinationUri, "wt")) {
+                if (destination == null) throw new IOException("Destination unavailable");
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = source.read(buffer)) != -1) destination.write(buffer, 0, count);
+                destination.flush();
+            } catch (Exception error) {
+                runOnUiThread(() -> finishSave("Could not save the ZIP. Your batch is still available."));
+                return;
+            }
+            runOnUiThread(() -> finishSave("ZIP saved."));
+        }, "CardPass-save").start();
+    }
+
+    private void finishSave(String outcome) {
+        exporting = false;
+        if (!isDestroyed()) {
+            web.evaluateJavascript("window.exportIdle()", null);
+            message(outcome);
         }
     }
 

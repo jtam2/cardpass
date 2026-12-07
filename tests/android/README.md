@@ -1,0 +1,22 @@
+# Android integration checks
+
+Run these only on a disposable test emulator. The runners replace CardPass's batch metadata with synthetic fixtures and retain synthetic original images. Never install or run this test APK on a phone holding real batches. The SlowProvider is intentionally exported in the test APK so the app can exercise a slow destination; it is absent from the delivered app APK.
+
+Build `python3 build.py`, then `python3 tests/android/build.py` using the same signing directory. Install the app and test APK on the selected emulator:
+
+```
+adb -s emulator-5580 install -r build/CardPass.apk
+adb -s emulator-5580 install -r tests/android/build/CardPass-tests.apk
+adb -s emulator-5580 shell am instrument -w local.cardpass.test/.Runner
+adb -s emulator-5580 shell am instrument -w local.cardpass.test/.CameraRunner
+adb -s emulator-5580 shell am instrument -w local.cardpass.test/.SaveRunner
+adb -s emulator-5580 shell am force-stop local.cardpass
+adb -s emulator-5580 shell cmd connectivity airplane-mode enable
+adb -s emulator-5580 shell am instrument -w local.cardpass.test/.ResumeRunner
+adb -s emulator-5580 shell am instrument -w local.cardpass.test/.FailureRunner
+adb -s emulator-5580 shell am instrument -w local.cardpass.test/.SlowSaveRunner
+```
+
+Inspect every output for `FAIL` (the runner always returns its report even on assertion failure). Reports and screenshots are also in `/sdcard/Android/data/local.cardpass/files/verification`; the slow provider saves its received ZIP in `/sdcard/Android/data/local.cardpass.test/files/slow-output.zip`. SaveRunner uses the installed Android document picker. CameraRunner expects the AOSP camera's Shutter and Done accessibility controls. Different vendor camera labels require adjusting the test, not the app. Drive is absent from the AOSP image; opening Android ACTION_SEND is not proof of a Drive upload.
+
+Runner exercises real WebView controls and native persistence, with synthetic capture-result callbacks for deterministic A/B/C pairing fixtures. CameraRunner separately exercises the actual system-camera intent, shutter, confirmation, saved capture, and cancellation. SlowSaveRunner supplies a document provider that delays reads for 2.2 seconds and measures main-thread responsiveness during destination streaming. FailureRunner tests an undersized image, retained state, and successful retry after a valid retake. Photo fidelity and physical stack ordering remain real-device checks.
