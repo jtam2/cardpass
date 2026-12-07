@@ -35,7 +35,9 @@ public class ZoomRunner extends ContinuousRecoveryRunner {
         ok(((View)field(p,"previewBox")).getHeight()/density>=100,"Live preview retains usable height");
     }
     public void onStart(){Bundle result=new Bundle();try{
-        files=getTargetContext().getFilesDir();out=new File(getTargetContext().getExternalFilesDir(null),"verification");out.mkdirs();getUiAutomation();empty();open();click("Capture next front");waitReady();
+        files=getTargetContext().getFilesDir();out=new File(getTargetContext().getExternalFilesDir(null),"verification");out.mkdirs();getUiAutomation();empty();open();
+        if("remembered".equals(phase)){CameraManager manager=getTargetContext().getSystemService(CameraManager.class);for(String id:manager.getCameraIdList()){Integer facing=manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING);if(facing!=null&&facing==CameraCharacteristics.LENS_FACING_BACK){ok(activity.getPreferences(0).edit().putFloat("zoom_"+id,Float.MAX_VALUE).commit(),"Seed remembered zoom beyond supported camera range");break;}}}
+        click("Capture next front");waitReady();
         Object front=pass(),control=field(front,"zoomControl");
         if("fallback".equals(phase)){
             Field flag=control.getClass().getDeclaredField("ratioControl");flag.setAccessible(true);flag.setBoolean(control,false);
@@ -44,7 +46,21 @@ public class ZoomRunner extends ContinuousRecoveryRunner {
             Method apply=front.getClass().getDeclaredMethod("applyPreviewZoom");apply.setAccessible(true);runOnMainSync(()->{try{apply.invoke(front);}catch(Exception e){throw new RuntimeException(e);}});waitReady();note("Controlled fallback: real API35 camera using crop-region requests, not an API26 device test");
         }
         float min=(Float)field(control,"min"),max=(Float)field(control,"max");note("Reported zoom range "+min+".."+max+" ratioAPI="+field(control,"ratioControl"));
-        ok(min>0&&min<=1&&max>=1,"Reported zoom range includes1x");layout();
+        ok(min>0&&min<=1&&max>=1,"Reported zoom range includes1x");
+        if("immediate-done".equals(phase)){
+            choose(1);float selected=Math.min(2,max);Method change=front.getClass().getDeclaredMethod("setZoom",float.class);change.setAccessible(true);
+            boolean[] unsettled={false},exited={false};
+            // One UI turn prevents the preview completion callback from running before Done.
+            runOnMainSync(()->{try{change.invoke(front,selected);unsettled[0]=(Boolean)field(front,"zoomChanging");exited[0]=((View)field(front,"done")).performClick();}catch(Exception e){throw new RuntimeException(e);}});
+            ok(unsettled[0],"Done pressed before selected zoom preview callback");ok(exited[0],"Actual Done button exits during zoom change");Thread.sleep(700);ok(pass()==null,"Immediate Done releases camera pass");
+            contains("Fronts (0)");click("Backs (0)");click("Capture next back");waitReady();ok(Math.abs(ratio()-selected)<0.001,"Back pass retains selection made immediately before Done");
+            capture("back",1);matchRequests(selected);ok(nativeButton("Done"),"Exit back pass after retained-zoom photo");result.putString("result","PASS "+checks);return;
+        }
+        if("remembered".equals(phase)){
+            ok(Math.abs(ratio()-max)<0.001,"Reopening clamps remembered ratio to reported maximum");ok(((android.widget.Button)field(front,"zoomReset")).getText().toString().equals(String.format(java.util.Locale.US,"%.1f×",max)),"Displayed ratio reflects supported maximum");
+            capture("front",1);matchRequests(max);ok(Math.abs(activity.getPreferences(0).getFloat("zoom_"+field(front,"cameraId"),0)-max)<0.001,"Confirmed supported ratio replaces invalid saved preference");ok(nativeButton("Done"),"Exit after clamped-zoom capture");result.putString("result","PASS "+checks);return;
+        }
+        layout();
         choose(0);ok(Math.abs(ratio()-min)<0.001,"Zoom clamps at supported minimum");ok(!((View)field(front,"zoomOut")).isEnabled(),"Zoom-out disables at minimum");screenshot("zoom-minimum");capture("front",1);matchRequests(min);ok(pass()==front,"Camera stays open after minimum-zoom photo");
         if(max>min){ok(nativeButton("Zoom in"),"Actual zoom-in button");waitReady();ok(ratio()>min,"Zoom-in changes ratio");ok(nativeButton("Zoom out"),"Actual zoom-out button");waitReady();}
         SeekBar slider=(SeekBar)field(front,"zoomSlider");Bundle args=new Bundle();args.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,1000);boolean[] adjusted={false};runOnMainSync(()->adjusted[0]=slider.performAccessibilityAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),args));ok(adjusted[0]||max==min,"Accessible slider can change zoom");waitReady();ok(Math.abs(ratio()-max)<0.001,"Slider reaches supported maximum");ok(!((View)field(front,"zoomIn")).isEnabled(),"Zoom-in disables at maximum");

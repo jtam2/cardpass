@@ -134,7 +134,10 @@ final class CameraPass extends FrameLayout {
     private void setZoom(float value){
         if(closed||busy||!ready||zoomControl==null)return;
         float next=zoomControl.clamp(value);if(Math.abs(next-zoom)<0.00001f)return;
-        zoom=next;applyPreviewZoom();
+        zoom=next;
+        // Remember the user's selection even if Done closes before its first preview frame.
+        owner.getPreferences(0).edit().putFloat("zoom_"+cameraId,zoom).apply();
+        applyPreviewZoom();
     }
     private void applyPreviewZoom(){
         if(closed||session==null)return;
