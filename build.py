@@ -33,8 +33,8 @@ def build():
         run(TOOLS / 'aapt2', 'compile', '--dir', ROOT / 'res', '-o', OUT / 'resources.zip')
         resources = [OUT / 'resources.zip']
     run(TOOLS / 'aapt2', 'link', '-o', unsigned, '-I', ANDROID, '--manifest', 'AndroidManifest.xml',
-        '--min-sdk-version', '26', '--target-sdk-version', '35', '--version-code', '4',
-        '--version-name', '1.2.1', '-A', 'assets', *resources)
+        '--min-sdk-version', '26', '--target-sdk-version', '35', '--version-code', '5',
+        '--version-name', '1.3', '-A', 'assets', *resources)
     run(JAVA / 'bin' / 'javac', '--release', '8', '-classpath', ANDROID, '-d', classes,
         *sorted((ROOT / 'src').rglob('*.java')))
     run(JAVA / 'bin' / 'jar', 'cf', jar, '-C', classes, '.')
