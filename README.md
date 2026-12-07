@@ -1,22 +1,46 @@
 # CardPass
 
-A small offline Android app for photographing a physical stack of trading cards: capture all fronts, capture all backs, choose same or reverse order, review each pair, then save or share a ZIP of separate JPEGs.
+An offline Android app for photographing a physical stack of trading cards: **all fronts → all backs → pair review → JPEG export**.
 
-Every front slot has a stable physical-copy ID, including identical cards. Retakes preserve that ID. Insert and remove controls correct missed or extra shots without deleting the original files. Count mismatches and unconfirmed pairs block export. Batch state survives app restarts. Equal counts are never proof of correct matching.
+[**Download CardPass 1.1 APK**](https://github.com/jtam2/cardpass/releases/download/v1.1/CardPass.apk) · [Install instructions](INSTALL.md) · [Verification](VERIFICATION.md)
 
-Capture uses the phone's installed camera: take the photo and confirm it to return. There is no subscription, account, paid API, recognition, automatic capture, or cloud sync. Share ZIP can hand an archive to an installed Drive app; verify the upload in Drive. Uninstalling or clearing app data removes private originals, so verify your exported archives first.
+<table><tr><td><img src="docs/screenshots/ui-fronts.png" alt="Front capture pass with a large capture button" width="300"></td><td><img src="docs/screenshots/ui-review-bottom.png" alt="Front and back pair review with explicit confirmation" width="300"></td></tr></table>
+
+Screenshots show synthetic test cards in the actual Android app.
+
+## Workflow
+
+1. Create a batch and photograph every front, in order.
+2. Flip/feed the stack and photograph every back.
+3. Choose same or reversed pairing order to match the physical setup. Review every pair; equal counts alone do not prove a match.
+4. Save or share a ZIP containing separate front and back JPEGs with stable card IDs.
+
+Every physical copy has its own ID, including duplicate cards. Retakes replace a position without changing its ID; insert/remove controls correct missed or extra captures. Count mismatches and unconfirmed pairs block export. Originals remain on-device, and saved batches resume offline.
+
+Capture uses the phone's installed camera and its confirmation control. There is no subscription, account, paid API, automatic capture, recognition, or automatic cloud sync. **Share ZIP** can hand an archive to an installed Drive app; verify the upload in Drive and reopen the ZIP on your computer.
+
+Android 8.0/API 26 is the declared minimum; automated device checks used Android 15/API 35. Keep Android System WebView current. Uninstalling or clearing app data removes private photos, so verify exports first.
 
 ## Build
 
-Requires JDK17, Android SDK platform36/build-tools36.0.0 and Python3. No Gradle, Node packages, or network downloads are needed. Node runs the pure pairing-model tests.
+Requires JDK 17, Android SDK platform 36/build-tools 36.0.0, and Python 3. Node runs the pairing-model tests. No Gradle or npm dependencies are required.
 
-```
+```sh
+export ANDROID_SDK_ROOT=/path/to/android-sdk
+export JAVA_HOME=/path/to/jdk-17
+export CARDPASS_SIGNING_DIR=/path/outside/repo/cardpass-signing
 node --test tests/model.test.js
 python3 build.py
 ```
 
-The signed app is `build/CardPass.apk`. Set `ANDROID_SDK_ROOT` and `JAVA_HOME` to your local installations. Defaults use Jacob's existing SDK/JDK. Keep the signing key in `CARDPASS_SIGNING_DIR` (default `../delivery/signing`) outside source control and preserve it for future updates. This personal APK uses a local development key, not Play Store distribution.
+The output is `build/CardPass.apk`. The script creates a personal development signing key if the selected directory has none; preserve that key for updates to your own build. The maintainer's published APK signing key is not in this repository. All build prerequisites must already be installed.
 
-Android8.0/API26 is the declared minimum; device verification used Android15/API35. Keep Android System WebView current. See [INSTALL.md](INSTALL.md) for sideloading and the physical three-card test, [DESIGN.md](DESIGN.md) for UI choices, and [tests/android/README.md](tests/android/README.md) for emulator verification. Native integration tests deliberately seed synthetic data and must run only on a disposable emulator.
+## Verification
 
-Parent operation documents and original Downloads card photos are outside this app's scope and were preserved.
+Version 1.1 passed **307 Android instrumentation assertions and 3 model tests**, including actual emulator camera capture, corrections, offline resume, JPEG ZIP exports, activity recreation, and stalled-save cancellation. See [VERIFICATION.md](VERIFICATION.md) for scope and limits.
+
+The intended mounted phone, physical stack order, worn-card fidelity, and actual Drive upload/reopen still need manual acceptance. Start with three distinguishable cards.
+
+[Android test instructions](tests/android/README.md) · [UI design notes](DESIGN.md)
+
+**Run instrumentation only on a disposable emulator:** it replaces app metadata with synthetic fixtures.
