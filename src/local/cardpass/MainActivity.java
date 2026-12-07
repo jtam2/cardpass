@@ -384,7 +384,7 @@ public final class MainActivity extends Activity {
     }
 
     private void startExport(String pairs, boolean save) {
-        if (saving != null) { message("Finish or cancel the Android save destination before starting another export."); return; }
+        if (saving != null) { web.evaluateJavascript("window.exportIdle()", null); message("Finish or cancel the Android save destination before starting another export."); return; }
         if (ExportJob.isBusy()) { ExportJob.attach(this); return; }
         ExportJob.start(this, () -> {
             File archive = new File(directory("exports"), "CardPass-" + UUID.randomUUID() + ".zip");
