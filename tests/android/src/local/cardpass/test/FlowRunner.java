@@ -7,7 +7,7 @@ public class FlowRunner extends Runner {
  void take()throws Exception{Thread.sleep(1500);boolean fired=false;for(int i=0;i<12&&!fired;i++){fired=nativeButton("Shutter");if(!fired)Thread.sleep(400);}ok(fired,"Actual camera shutter");Thread.sleep(1800);ok(nativeButton("Done"),"Actual camera confirmation");Thread.sleep(1400);}
  void saveZip()throws Exception{click("Save ZIP");Thread.sleep(1500);ok(nativeButton("SAVE")||nativeButton("Save"),"Document picker saves repeated export");Thread.sleep(1500);contains("ZIP saved.");}
  public void onStart(){Bundle result=new Bundle();try{
-  files=getTargetContext().getFilesDir();out=new File(getTargetContext().getExternalFilesDir(null),"verification");out.mkdirs();
+  files=getTargetContext().getFilesDir();out=new File(getTargetContext().getExternalFilesDir(null),"verification");out.mkdirs();getUiAutomation();
   if(phase.equals("middle")){
    JSONObject fixture=seed();JSONArray back=fixture.getJSONArray("back");String a=back.getJSONObject(2).getString("file"),c=back.getJSONObject(0).getString("file");fixture.put("back",new JSONArray().put(back.get(2)).put(back.get(0))).put("order","same");store(fixture);open();click("Review");contains("Counts differ");disabled("Save ZIP");click("Backs (2)");
    ok(js("(()=>{let b=[...document.querySelectorAll('button')].filter(e=>e.getAttribute('aria-label')==='Insert before')[1];b.click();return true})()").equals("true"),"Tap middle Insert before on C");take();
