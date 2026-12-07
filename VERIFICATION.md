@@ -1,3 +1,44 @@
+# CardPass 1.3 zoom verification
+
+App build inputs: `2c8af1d8249ff529c8b34c1489c853db59be81f4`. APK SHA-256: `eaf33ed5d23ab5e1d836195b033b3d01d72dd103c955e77c2ee422d935629c7b`. Version 1.3 / code 5, signed with the existing update certificate.
+
+**377 Android assertions and 3 model tests passed on this exact APK.** The existing Android 15/API 35 emulator was reused. Its rear camera reported a 1–10× range. At 360 and 412 CSS-pixel widths, real native controls and the accessible slider reached supported limits, reset to 1×, and retained zoom between front/back sessions. All camera controls measured at least 44dp and fit the screen. Native screenshots were inspected; a transient prior-save Android toast is visible in one narrow-screen capture, not a persistent layout element.
+
+Tests took real emulator JPEGs at 1× and 2×, checking the actual submitted preview and still-request metadata. Zoom controls were disabled during a deliberately delayed batch acknowledgement; an attempted change did not alter the in-flight photo. The camera stayed open across shots, each shot added one position, and front/back same/reverse pairing remained correct. Three actual DocumentsUI destination ZIPs (two layouts plus crop fallback) reopened with six paired JPEGs each, all at least 750px wide and below 15MB.
+
+A controlled fallback test disabled zoom-ratio support in the test's in-memory capability object and submitted actual crop-region preview/JPEG requests to the API35 emulator. Separate assertions checked centered crop math with a nonzero sensor origin and invalid input. This is fallback-path evidence, not a claim that Android8/API26 or every manufacturer's camera was tested. The below-1× range and optical lens switching require a phone that exposes those capabilities.
+
+Fresh recovery tests include same-activity Home/reopen while a real photo awaits batch acknowledgement, disabled position edits, exactly-once replay after force-stop, partial unpublished-file interruption, rapid camera reopen, failed JPEG handling, one-shot corrections, and retained IDs. Seeded permission denial preserves metadata/original hashes, then permission grant permits one new photo. Installing the exact APK over 1.2.1 retained all seeded metadata, IDs and original hashes. No app data was cleared during the upgrade check.
+
+| Runner / phase | Passing assertions |
+| --- | ---: |
+| CaptureLifecycleRunner-recovery | 5 |
+| ContinuousRecoveryRunner-pause | 13 |
+| ContinuousRecoveryRunner-before | 1 |
+| ContinuousRunner-retry-seeded | 4 |
+| Runner | 52 |
+| ZoomRunner-fallback | 61 |
+| ContinuousRecoveryRunner-pending | 4 |
+| CaptureLifecycleRunner-recreate | 24 |
+| ZoomRunner-412 | 64 |
+| ZoomRunner-360 | 64 |
+| ContinuousRecoveryRunner-failure | 7 |
+| ContinuousRecoveryRunner-recover | 4 |
+| ContinuousRecoveryRunner-before-recover | 5 |
+| ContinuousRunner-deny-seeded | 12 |
+| ContinuousRunner-upgrade-seed | 1 |
+| FailureRunner | 17 |
+| ContinuousRecoveryRunner-done | 9 |
+| CameraRunner | 9 |
+| ContinuousRunner-upgrade-preserve | 7 |
+| ContinuousRecoveryRunner-early | 14 |
+
+The app continues to receive standard processed JPEGs through Camera2's still-capture template. The change adds only zoom controls to preview/still requests and leaves the existing exposure/effect/JPEG settings in place. It does not claim the complete processing of Pixel Camera or another manufacturer's camera app, and does not add Night, beauty, HDR extensions or generative edits. Android documents [zoom ratio and crop-region controls](https://developer.android.com/reference/android/hardware/camera2/CaptureRequest#CONTROL_ZOOM_RATIO) separately from [optional vendor camera extensions](https://developer.android.com/media/camera/camera2/extensions-api).
+
+Jacob confirmed the preceding release works on his Pixel9a. This new APK still needs his check of real zoom range, preview-to-photo framing, focus/condition fidelity, stack order and actual Drive transfer. No physical-phone acceptance of1.3 is recorded. The native APK remains the acceptance artifact because the installed delivery coordinator can register only HTTP previews.
+
+---
+
 # CardPass 1.2.1 interrupted-save repair
 
 App build inputs: `a0b6fa8cf8c7929534b6c93c15d44dbb273be39e`. APK SHA-256: `7dfc409a21fda012935aa7231c1be3a3bbd0ec41e0f9d970438242ddf1cf7498`. Version 1.2.1 / code 4; same signing certificate as 1.1 and 1.2.
