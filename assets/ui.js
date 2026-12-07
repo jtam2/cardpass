@@ -115,10 +115,27 @@ function renderCapture(batch, blocked) {
     const actions = element('div', '', 'actions');
     button(actions, 'Retake', () => startCapture(batch, side, index, 'retake'), { disabled: blocked });
     button(actions, 'Insert before', () => startCapture(batch, side, index, 'insert'), { disabled: blocked });
-    button(actions, 'Remove extra', () => {
-      if (window.confirm(`Remove ${side} ${index + 1} from this batch? The original stays on this phone.`)) {
-        if (update(CardPass.change(batch, side, index, 'remove'))) render();
-      }
+    const remove = button(actions, 'Remove extra', () => {
+      const dialog = element('dialog');
+      dialog.setAttribute('aria-label', `Remove ${side} ${index + 1}`);
+      dialog.append(element('p', `Remove ${side} ${index + 1} from this batch? The original stays on this phone.`));
+      const choices = element('div', '', 'actions');
+      button(choices, 'Cancel', () => dialog.close()).autofocus = true;
+      button(choices, 'Remove photo', () => {
+        if (update(CardPass.change(batch, side, index, 'remove'))) {
+          dialog.close();
+          render();
+        } else {
+          dialog.close();
+        }
+      });
+      dialog.append(choices);
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        if (remove.isConnected) remove.focus();
+      }, { once: true });
+      row.append(dialog);
+      dialog.showModal();
     }, { disabled: blocked });
     row.append(actions);
     main.append(row);

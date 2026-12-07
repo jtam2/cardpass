@@ -34,6 +34,7 @@ public final class MainActivity extends Activity {
     private static final int CAMERA = 1;
     private static final int SAVE = 2;
     private static final String PAGE = "file:///android_asset/index.html";
+    private static final int JPEG_MIN_WIDTH = 750;
     private static final long JPEG_LIMIT = 15_000_000;
     private WebView web;
     private boolean ready;
@@ -120,7 +121,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String thumbnail(String name) {
             Bitmap bitmap = null;
             try {
-                bitmap = decode(original(name), 260, 1024);
+                bitmap = decode(original(name), 260, 1024, 1);
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                 if (bitmap.compress(Bitmap.CompressFormat.JPEG, 75, bytes)) {
                     return "data:image/jpeg;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
@@ -237,14 +238,15 @@ public final class MainActivity extends Activity {
         return options;
     }
 
-    private static Bitmap decode(File file, int desiredWidth, int maxSide) throws IOException {
+    private static Bitmap decode(File file, int desiredWidth, int maxSide, int minWidth) throws IOException {
         BitmapFactory.Options options = bounds(file);
         if (options.outWidth < 1 || options.outHeight < 1) throw new IOException("Unreadable image");
         int orientation = new ExifInterface(file.getPath()).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1);
         int width = orientation >= 5 && orientation <= 8 ? options.outHeight : options.outWidth;
         int longest = Math.max(options.outWidth, options.outHeight);
         options.inSampleSize = 1;
-        while (longest / options.inSampleSize > maxSide || width / options.inSampleSize / 2 >= desiredWidth) {
+        while (width / options.inSampleSize / 2 >= minWidth
+                && (longest / options.inSampleSize > maxSide || width / options.inSampleSize / 2 >= desiredWidth)) {
             options.inSampleSize *= 2;
         }
         options.inJustDecodeBounds = false;
@@ -303,9 +305,9 @@ public final class MainActivity extends Activity {
     }
 
     private static void addJpeg(ZipOutputStream zip, File source, String entry) throws IOException {
-        Bitmap bitmap = decode(source, 1600, 4096);
+        Bitmap bitmap = decode(source, 1600, 4096, JPEG_MIN_WIDTH);
         try {
-            if (bitmap.getWidth() < 750) throw new IOException("Image requires at least 750 pixels of width. Retake the photo.");
+            if (bitmap.getWidth() < JPEG_MIN_WIDTH) throw new IOException("Image requires at least 750 pixels of width. Retake the photo.");
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             for (int quality : new int[]{95, 90, 85, 80}) {
                 bytes.reset();
