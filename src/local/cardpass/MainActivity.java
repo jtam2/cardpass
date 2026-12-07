@@ -15,6 +15,8 @@ import android.provider.MediaStore;
 import android.util.AtomicFile;
 import android.util.Base64;
 import android.view.WindowInsets;
+import android.view.View;
+import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -42,15 +44,14 @@ public final class MainActivity extends Activity {
     private static final long JPEG_LIMIT = 15_000_000;
     private WebView web;
     private boolean ready;
-    private boolean exporting;
     private AtomicFile batchState;
     private AtomicFile pendingCapture;
     private String saving;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xff172923);
-        getWindow().setNavigationBarColor(0xff172923);
+        getWindow().setStatusBarColor(0xfff4f6fb);
+        getWindow().setNavigationBarColor(0xfff4f6fb);
         batchState = new AtomicFile(new File(getFilesDir(), "batches.json"));
         pendingCapture = new AtomicFile(new File(getFilesDir(), "capture.json"));
         saving = state == null ? null : state.getString("saving");
@@ -63,6 +64,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (PAGE.equals(url)) {
                     ready = true;
+                    ExportJob.attach(MainActivity.this);
                     deliverCapture();
                 }
             }
@@ -71,7 +73,7 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 35) {
             getWindow().setDecorFitsSystemWindows(false);
             FrameLayout content = new FrameLayout(this);
-            content.setBackgroundColor(0xff172923);
+            content.setBackgroundColor(0xfff4f6fb);
             content.addView(web, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             content.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -84,12 +86,32 @@ public final class MainActivity extends Activity {
         } else {
             setContentView(web);
         }
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().getInsetsController().setSystemBarsAppearance(
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
         web.loadUrl(PAGE);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString("saving", saving);
+    }
+
+    @Override protected void onDestroy() {
+        ready = false;
+        ExportJob.detach(this);
+        super.onDestroy();
+    }
+
+    boolean applyExportState(boolean busy, String text) {
+        if (!ready || isDestroyed()) return false;
+        web.evaluateJavascript(busy ? "window.exportBusy()" : "window.exportIdle()", null);
+        if (text != null) message(text);
+        return true;
     }
 
     private File directory(String name) throws IOException {
@@ -172,6 +194,7 @@ public final class MainActivity extends Activity {
     }
 
     private void startCapture(String target) {
+        if (ExportJob.isBusy()) { ExportJob.attach(this); return; }
         try {
             if (pendingCapture.getBaseFile().exists()) {
                 JSONObject pending = new JSONObject(read(pendingCapture));
@@ -228,31 +251,19 @@ public final class MainActivity extends Activity {
     }
 
     private void saveExport(String name, Uri destinationUri) {
-        exporting = true;
-        web.evaluateJavascript("window.exportBusy()", null);
-        message("Saving ZIP… Keep CardPass open until saving finishes.");
-        new Thread(() -> {
-            try (FileInputStream source = new FileInputStream(new File(directory("exports"), name));
-                 OutputStream destination = getContentResolver().openOutputStream(destinationUri, "wt")) {
+        final File sourceFile = new File(new File(getFilesDir(), "exports"), name);
+        final android.content.ContentResolver resolver = getApplicationContext().getContentResolver();
+        ExportJob.start(this, () -> {
+            try (FileInputStream source = new FileInputStream(sourceFile);
+                 OutputStream destination = resolver.openOutputStream(destinationUri, "wt")) {
                 if (destination == null) throw new IOException("Destination unavailable");
                 byte[] buffer = new byte[65536];
                 int count;
                 while ((count = source.read(buffer)) != -1) destination.write(buffer, 0, count);
                 destination.flush();
-            } catch (Exception error) {
-                runOnUiThread(() -> finishSave("Could not save the ZIP. Your batch is still available."));
-                return;
             }
-            runOnUiThread(() -> finishSave("ZIP saved."));
-        }, "CardPass-save").start();
-    }
-
-    private void finishSave(String outcome) {
-        exporting = false;
-        if (!isDestroyed()) {
-            web.evaluateJavascript("window.exportIdle()", null);
-            message(outcome);
-        }
+            return "saved";
+        }, false, false);
     }
 
     private void deliverCapture() {
@@ -305,12 +316,10 @@ public final class MainActivity extends Activity {
     }
 
     private void startExport(String pairs, boolean save) {
-        if (exporting) return;
-        exporting = true;
-        new Thread(() -> {
-            File archive = null;
+        if (ExportJob.isBusy()) { ExportJob.attach(this); return; }
+        ExportJob.start(this, () -> {
+            File archive = new File(directory("exports"), "CardPass-" + UUID.randomUUID() + ".zip");
             try {
-                archive = new File(directory("exports"), "CardPass-" + UUID.randomUUID() + ".zip");
                 try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(archive))) {
                     JSONArray items = new JSONArray(pairs);
                     if (items.length() == 0) throw new IOException("Empty batch");
@@ -319,25 +328,17 @@ public final class MainActivity extends Activity {
                         String id = item.getString("id");
                         if (!id.matches("[a-f0-9-]{36}")) throw new IOException("Invalid card ID");
                         for (String side : new String[]{"front", "back"}) {
-                            try {
-                                addJpeg(zip, original(item.getString(side)), id + "_" + side + ".jpg");
-                            } catch (IOException error) {
-                                throw new IOException("Card " + (i + 1) + " " + side + ": " + error.getMessage(), error);
-                            }
+                            try { addJpeg(zip, original(item.getString(side)), id + "_" + side + ".jpg"); }
+                            catch (IOException error) { throw new IOException("Card " + (i + 1) + " " + side + ": " + error.getMessage(), error); }
                         }
                     }
                 }
-                String name = archive.getName();
-                runOnUiThread(() -> offerExport(name, save));
+                return archive.getName();
             } catch (Exception | OutOfMemoryError error) {
-                if (archive != null) archive.delete();
-                runOnUiThread(() -> {
-                    exporting = false;
-                    message("Export failed. Your batch is still available. " + (error.getMessage() == null ? "Image processing failed." : error.getMessage()));
-                    web.evaluateJavascript("window.exportIdle()", null);
-                });
+                archive.delete();
+                throw error;
             }
-        }).start();
+        }, true, save);
     }
 
     private static void addJpeg(ZipOutputStream zip, File source, String entry) throws IOException {
@@ -360,8 +361,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void offerExport(String name, boolean save) {
-        exporting = false;
+    void offerExport(String name, boolean save) {
         web.evaluateJavascript("window.exportIdle()", null);
         try {
             if (save) {

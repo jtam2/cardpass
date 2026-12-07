@@ -28,9 +28,13 @@ def build():
     aligned = OUT / 'aligned.apk'
     apk = OUT / 'CardPass.apk'
     jar = OUT / 'classes.jar'
+    resources = []
+    if (ROOT / 'res').is_dir():
+        run(TOOLS / 'aapt2', 'compile', '--dir', ROOT / 'res', '-o', OUT / 'resources.zip')
+        resources = [OUT / 'resources.zip']
     run(TOOLS / 'aapt2', 'link', '-o', unsigned, '-I', ANDROID, '--manifest', 'AndroidManifest.xml',
-        '--min-sdk-version', '26', '--target-sdk-version', '35', '--version-code', '1',
-        '--version-name', '1.0', '-A', 'assets')
+        '--min-sdk-version', '26', '--target-sdk-version', '35', '--version-code', '2',
+        '--version-name', '1.1', '-A', 'assets', *resources)
     run(JAVA / 'bin' / 'javac', '--release', '8', '-classpath', ANDROID, '-d', classes,
         *sorted((ROOT / 'src').rglob('*.java')))
     run(JAVA / 'bin' / 'jar', 'cf', jar, '-C', classes, '.')

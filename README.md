@@ -1,17 +1,22 @@
-# CardPass Android
+# CardPass
 
-This app directory belongs to the Android two-pass card photography task started December 7, 2026. Parent operational Markdown files are historical and must remain untouched.
+A small offline Android app for photographing a physical stack of trading cards: capture all fronts, capture all backs, choose same or reverse order, review each pair, then save or share a ZIP of separate JPEGs.
 
-## Build constraints and proposed implementation
+Every front slot has a stable physical-copy ID, including identical cards. Retakes preserve that ID. Insert and remove controls correct missed or extra shots without deleting the original files. Count mismatches and unconfirmed pairs block export. Batch state survives app restarts. Equal counts are never proof of correct matching.
 
-Use the existing Android SDK at /Users/jacobtam/Library/Android/sdk (platform android-36, build-tools 36.0.0), JDK 17 at /Users/jacobtam/Library/Java/JavaVirtualMachines/iloris-temurin-17.jdk/Contents/Home, and /opt/homebrew/bin/node. No dependencies need downloading. Implement a dependency-free Android app using Java Android APIs and an offline WebView UI with a pure JavaScript pairing model (Node-testable). A Python build script can invoke aapt2, javac, jar, d8, zipalign, keytool and apksigner directly. Compile SDK 36, min SDK 26, target SDK 35. Save a stable personal signing key outside Git in ../delivery/signing; never commit it. Debug signing suffices for first APK but keep the key stable for upgrades. Build accepts environment paths and sensible local defaults. Coordinator checks can run node model tests; host Android build/emulator evidence will be provided separately because coordinator sandbox cannot read the user's SDK/JDK.
+Capture uses the phone's installed camera: take the photo and confirm it to return. There is no subscription, account, paid API, recognition, automatic capture, or cloud sync. Share ZIP can hand an archive to an installed Drive app; verify the upload in Drive. Uninstalling or clearing app data removes private originals, so verify your exported archives first.
 
-Implement the real Android camera bridge, persistent original files, JPEG export and Android share/save integration; a mock web UI alone is not the deliverable. Embedded Camera2 capture is preferred for mounted repeat use; if using the system camera, document required confirm steps truthfully. WebView must only load local app assets, expose a narrowly scoped bridge, block arbitrary navigation, and have no INTERNET permission. Native camera image handling must retain original bytes, limit thumbnail decode memory, account for orientation, and report failed capture without advancing positions. File sharing grants read-only access only to the specific exported ZIP; no unrestricted file provider. Save through ACTION_CREATE_DOCUMENT and/or share through ACTION_SEND to installed Drive. No direct cloud authentication or claimed automatic sync.
+## Build
 
-## Existing environment
+Requires JDK17, Android SDK platform36/build-tools36.0.0 and Python3. No Gradle, Node packages, or network downloads are needed. Node runs the pure pairing-model tests.
 
-No app processes or Git checkout existed here. Reuse installed SDK/JDK and caches. Existing Iloris emulator profiles are unrelated and should not be mutated/reset; if needed create a small task-owned AVD using the installed API 35 ARM64 image with no duplicate system image download. Free disk was 43 GiB. No database or web development server is required by Android.
+```
+node --test tests/model.test.js
+python3 build.py
+```
 
-## Test obligations
+The signed app is `build/CardPass.apk`. Set `ANDROID_SDK_ROOT` and `JAVA_HOME` to your local installations. Defaults use Jacob's existing SDK/JDK. Keep the signing key in `CARDPASS_SIGNING_DIR` (default `../delivery/signing`) outside source control and preserve it for future updates. This personal APK uses a local development key, not Play Store distribution.
 
-Cover same/reverse order, unique stable physical-copy IDs, duplicate names, retake-position replacement, missing/extra slot corrections, mismatch and unreviewed export blocking, review invalidation after changes, atomic persistence/reload and failed export behavior. Real camera/Drive behavior needs emulator attempts and Jacob's physical three-card test. Equal counts never establish matching identity. Originals are never automatically cleaned up.
+Android8.0/API26 is the declared minimum; device verification used Android15/API35. Keep Android System WebView current. See [INSTALL.md](INSTALL.md) for sideloading and the physical three-card test, [DESIGN.md](DESIGN.md) for UI choices, and [tests/android/README.md](tests/android/README.md) for emulator verification. Native integration tests deliberately seed synthetic data and must run only on a disposable emulator.
+
+Parent operation documents and original Downloads card photos are outside this app's scope and were preserved.
