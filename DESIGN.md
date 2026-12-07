@@ -26,3 +26,7 @@ Review: paired photos fill most of each row; Card01 heading and subdued stable I
 ## Self-critique and scope
 
 The first build's large green header, button wall and full UUID paragraphs consume space needed for photos; reduce those. Keep round corners where they separate a photo group, not as decoration on every sentence. The new accent belongs only to capture, not arbitrary badges. Preserve R1-R7 mechanics, source photos and export rules. No auto-capture, account, recognition or sync feature is being added. Verify actual APK screenshots at portrait and narrow phone widths, system insets, touch targets and contrast, then rerun workflow integration checks.
+
+## Continuous camera pass (1.2)
+
+A dark, distraction-free camera surface keeps Front pass / Back pass, the durable saved count, a large yellow shutter and blue Done control visible together. The viewfinder is fitted without stretching, and system-bar text switches to a light appearance. Done waits for an outstanding save; the shutter enables only after the JPEG and batch slot are durable. Android permission denial leaves the batch untouched. Leaving the foreground closes the camera; reopen the pass to continue from its saved count. No timer or automatic shutter is introduced.

@@ -84,12 +84,12 @@ function show(nextView) {
   window.scrollTo(0, 0);
 }
 
-function startCapture(batch, side, index, operation) {
+function startCapture(batch, side, index, operation, continuous = false) {
   capturing = true;
   waitingCamera = true;
-  window.nativeMessage('Take the photo in the camera, then confirm it to return to CardPass.');
+  window.nativeMessage(continuous ? 'Opening your camera pass…' : 'Take the photo in the camera, then confirm it to return to CardPass.');
   render();
-  native.capture(JSON.stringify({ batch: batch.id, side, index, operation }));
+  native.capture(JSON.stringify({ batch: batch.id, side, index, operation, continuous }));
 }
 
 window.receiveCapture = (payload) => {
@@ -148,9 +148,9 @@ function renderCapture(batch, blocked) {
   main.append(heading, element('p', side === 'front' ? 'Photograph every front before turning the stack over.' : 'Keep the order of the backs as you feed the stack.', 'muted'));
   const capture = element('div', '', 'capture');
   const inner = element('div', '', 'capture-inner');
-  const shutter = button(inner, `Capture next ${side}`, () => startCapture(batch, side, photos.length, 'insert'), { disabled: blocked });
+  const shutter = button(inner, `Capture next ${side}`, () => startCapture(batch, side, photos.length, 'insert', true), { disabled: blocked });
   shutter.prepend(icon('camera'));
-  inner.append(element('p', `Next: ${side} ${String(photos.length + 1).padStart(2, '0')} · Confirm the photo in your camera`, 'capture-note'));
+  inner.append(element('p', `Next: ${side} ${String(photos.length + 1).padStart(2, '0')} · Stay in camera until you tap Done`, 'capture-note'));
   capture.append(inner); main.append(capture);
   if (!photos.length) {
     const empty = element('div', '', 'empty'); empty.append(icon('cards'), element('h3', `Your ${side} pass starts here`), element('p', 'Place the first card under your camera. Every capture keeps its place in the sequence.')); main.append(empty);

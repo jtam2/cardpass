@@ -2,7 +2,7 @@
 
 An offline Android app for photographing a physical stack of trading cards: **all fronts → all backs → pair review → JPEG export**.
 
-[**Download CardPass 1.1 APK**](https://github.com/jtam2/cardpass/releases/download/v1.1/CardPass.apk) · [Install instructions](INSTALL.md) · [Verification](VERIFICATION.md)
+[**Download CardPass 1.2 APK**](https://github.com/jtam2/cardpass/releases/download/v1.2/CardPass.apk) · [Install instructions](INSTALL.md) · [Verification](VERIFICATION.md)
 
 <table><tr><td><img src="docs/screenshots/ui-fronts.png" alt="Front capture pass with a large capture button" width="300"></td><td><img src="docs/screenshots/ui-review-bottom.png" alt="Front and back pair review with explicit confirmation" width="300"></td></tr></table>
 
@@ -17,7 +17,7 @@ Screenshots show synthetic test cards in the actual Android app.
 
 Every physical copy has its own ID, including duplicate cards. Retakes replace a position without changing its ID; insert/remove controls correct missed or extra captures. Count mismatches and unconfirmed pairs block export. Originals remain on-device, and saved batches resume offline.
 
-Capture uses the phone's installed camera and its confirmation control. There is no subscription, account, paid API, automatic capture, recognition, or automatic cloud sync. **Share ZIP** can hand an archive to an installed Drive app; verify the upload in Drive and reopen the ZIP on your computer.
+Capture opens an in-app rear-camera session. Tap the shutter for every front without leaving the live view, then tap **Done**. Switch to Backs and repeat. Retakes and insert-before corrections use the installed camera for a single photo. There is no subscription, account, paid API, automatic capture, recognition, or automatic cloud sync. **Share ZIP** can hand an archive to an installed Drive app; verify the upload in Drive and reopen the ZIP on your computer.
 
 Android 8.0/API 26 is the declared minimum; automated device checks used Android 15/API 35. Keep Android System WebView current. Uninstalling or clearing app data removes private photos, so verify exports first.
 
@@ -37,7 +37,7 @@ The output is `build/CardPass.apk`. The script creates a personal development si
 
 ## Verification
 
-Version 1.1 passed **307 Android instrumentation assertions and 3 model tests**, including actual emulator camera capture, corrections, offline resume, JPEG ZIP exports, activity recreation, and stalled-save cancellation. See [VERIFICATION.md](VERIFICATION.md) for scope and limits.
+Version 1.1 passed **307 Android instrumentation assertions and 3 model tests**; version 1.2 adds continuous capture and recovery checks, including actual emulator camera capture, corrections, offline resume, JPEG ZIP exports, activity recreation, and stalled-save cancellation. See [VERIFICATION.md](VERIFICATION.md) for scope and limits.
 
 The intended mounted phone, physical stack order, worn-card fidelity, and actual Drive upload/reopen still need manual acceptance. Start with three distinguishable cards.
 

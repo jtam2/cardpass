@@ -1,0 +1,20 @@
+package local.cardpass.test;
+import android.app.*;import android.os.*;import android.content.*;import java.io.*;import java.nio.file.*;import java.lang.reflect.*;import org.json.*;
+public class ContinuousRecoveryRunner extends ContinuousRunner {
+ void defer()throws Exception{js("window.originalReceive=window.receiveCapture;window.receiveCapture=p=>{window.deferredCapture=p;}");}
+ void awaitDeferred()throws Exception{for(int i=0;i<150;i++){if(js("!!window.deferredCapture").equals("true"))return;Thread.sleep(100);}throw new Exception("Missing deferred actual-camera result");}
+ public void onStart(){Bundle result=new Bundle();try{files=getTargetContext().getFilesDir();out=new File(getTargetContext().getExternalFilesDir(null),"verification");out.mkdirs();getUiAutomation();
+  if(phase.equals("recover")){open();Thread.sleep(1200);String name=new String(Files.readAllBytes(new File(out,"continuous-pending-name.txt").toPath()),"UTF-8");ok(js("state.batches[0].front.length===1&&state.batches[0].front[0].file==="+JSONObject.quote(name)).equals("true"),"Actual force-stop replays completed photo into exactlyone position");ok(!new File(files,"capture.json").exists(),"Replayed photo acknowledged and journalcleared");String stateBefore=state();runOnMainSync(()->activity.recreate());Thread.sleep(1500);open();ok(stateBefore.equals(state()),"Reopening cannot duplicate replayed capture");}
+  else{
+   empty();open();click("Capture next front");waitReady();
+   if(phase.equals("failure")){
+    Object camera=pass();Method saving=camera.getClass().getDeclaredMethod("saving");saving.setAccessible(true);String name=java.util.UUID.randomUUID()+".jpg";JSONObject checkpoint=new JSONObject().put("batch","test-batch").put("side","front").put("index",0).put("operation","insert").put("embedded",true).put("file",name);Files.write(new File(files,"captures/"+name).toPath(),"NOT A JPEG".getBytes("UTF-8"));Files.write(new File(files,"capture.json").toPath(),checkpoint.toString().getBytes("UTF-8"));Method ready=activity.getClass().getDeclaredMethod("passPhotoReady",String.class);ready.setAccessible(true);runOnMainSync(()->{try{saving.invoke(camera);ready.invoke(activity,name);}catch(Exception e){throw new RuntimeException(e);}});Thread.sleep(900);ok(js("state.batches[0].front.length").equals("0"),"Unreadable photo adds no emptyposition");ok(!new File(files,"originals/"+name).exists(),"Unreadable photo neverpublished asoriginal");ok(!new File(files,"capture.json").exists(),"Failed capture checkpointcleared");waitReady();capture("front",1);ok(pass()==camera,"Actual camera recovers in samepass after savefailure");ok(nativeButton("Done"),"Done exits recovered pass");
+   }else{
+    defer();ok(nativeButton("Capture front"),"Take actual photo before deferred batchcommit");awaitDeferred();ok(js("state.batches[0].front.length").equals("0"),"Controlled batchcommit delay keeps countunchanged");JSONObject pending=new JSONObject(new String(Files.readAllBytes(new File(files,"capture.json").toPath()),"UTF-8"));ok(pending.getBoolean("complete")&&new File(files,"originals/"+pending.getString("file")).length()>0,"Actual photo durably finalized before deferred acknowledgement");
+    if(phase.equals("pending")){Files.write(new File(out,"continuous-pending-name.txt").toPath(),pending.getString("file").getBytes("UTF-8"));note("Ready for host force-stop while completedphoto awaits batchcommit");}
+    else{ok(nativeButton("Done"),"Done pressed during deferred batchsave");ok(pass()!=null,"Done waits for batchcommit beforeclosing");js("window.receiveCapture=window.originalReceive;window.receiveCapture(window.deferredCapture)");Thread.sleep(1000);ok(pass()==null,"Done closes automatically after durableacknowledgement");ok(js("state.batches[0].front.length").equals("1"),"Done preserves exactlyone savedphoto");ok(!new File(files,"capture.json").exists(),"Done leaves no pendingcheckpoint");}
+   }
+  }
+  result.putString("result","PASS "+checks);
+ }catch(Throwable e){note("FAIL "+e);result.putString("result","FAIL");}finally{result.putString("stream",log.toString());finish(Activity.RESULT_OK,result);}}
+}

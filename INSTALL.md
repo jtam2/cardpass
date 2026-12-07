@@ -1,4 +1,4 @@
-# Install CardPass 1.1
+# Install CardPass 1.2
 
 Requires Android 8.0 or later. Tested on Android 15; keep Android System WebView updated.
 
@@ -10,8 +10,8 @@ If replacing this personal build later, install the update over it using the sam
 
 ## Try three cards first
 
-1. Tap **New batch**. Photograph **all fronts** in order using the system camera's shutter and confirmation control.
-2. Feed the flipped stack and photograph **all backs**. This version uses the system camera; it is not hands-free auto-capture.
+1. Tap **New batch**, then **Capture next front**. Allow camera access when Android asks. Tap **Capture front** for each card; the live view stays open and the saved count advances. Tap **Done** when all fronts are finished.
+2. Switch to **Backs**, tap **Capture next back**, and photograph every back in the same continuous view. Tap **Done** to return to the back list. Each shutter press takes one photo; this is not timed auto-capture.
 3. Open **Review** and select **Same order** or **Reversed order** to match your actual physical setup. Check every pair; equal counts alone do not prove correct pairing.
 4. Use **Retake** to replace a position, **Insert before** for a missed photo, and **Remove photo** for an extra. Originals remain on the phone. Confirm the pairs again after any edit.
 5. Tap **Save ZIP** for Android's file picker, or **Share ZIP** and select installed **Drive**. Share is an explicit transfer, not automatic sync. Reopen the uploaded ZIP on your computer before treating transfer as complete.
@@ -19,6 +19,8 @@ If replacing this personal build later, install the update over it using the sam
 The ZIP contains separate front and back JPEGs named with stable card IDs. Each physical copy has its own ID, including duplicate Pokémon cards. Exported images must be at least 750 pixels wide and no larger than 15 MB; card condition is not beautified.
 
 ## Resume or recover
+
+Install version 1.2 over 1.1; do not uninstall first. Existing batches remain available.
 
 Batches and photos stay on-device offline. If a camera request is interrupted, finish in the camera or tap **Cancel pending capture**, then retry; existing positions remain intact.
 
