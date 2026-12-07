@@ -1,11 +1,14 @@
 package local.cardpass.test;
-import android.content.*;import android.database.Cursor;import android.net.Uri;import android.os.ParcelFileDescriptor;import java.io.*;
-public class SlowProvider extends ContentProvider {
+import android.content.*;import android.database.*;import android.net.Uri;import android.os.*;import android.provider.*;import java.io.*;
+/** Disposable instrumentation provider; intentionally permits test URI grants. */
+public class SlowProvider extends DocumentsProvider {
  public boolean onCreate(){return true;}
- public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException {
+ public Cursor queryRoots(String[] p){return new MatrixCursor(new String[]{DocumentsContract.Root.COLUMN_ROOT_ID,DocumentsContract.Root.COLUMN_DOCUMENT_ID,DocumentsContract.Root.COLUMN_TITLE});}
+ public Cursor queryDocument(String id,String[] p){MatrixCursor c=new MatrixCursor(new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE,DocumentsContract.Document.COLUMN_FLAGS});c.addRow(new Object[]{id,id,"application/zip",DocumentsContract.Document.FLAG_SUPPORTS_WRITE});return c;}
+ public Cursor queryChildDocuments(String id,String[] p,String sort){return queryDocument(id,p);}
+ public ParcelFileDescriptor openDocument(String id,String mode,CancellationSignal signal)throws FileNotFoundException {
   try {ParcelFileDescriptor[] pipe=ParcelFileDescriptor.createPipe();new Thread(()->{
-   try(InputStream input=new ParcelFileDescriptor.AutoCloseInputStream(pipe[0]);OutputStream output=new FileOutputStream(new File(getContext().getExternalFilesDir(null),"slow-output.zip"))){Thread.sleep(uri.getQueryParameter("delay") == null ? 2200 : 5000);byte[] bytes=new byte[8192];int n;while((n=input.read(bytes))!=-1)output.write(bytes,0,n);}catch(Exception e){throw new RuntimeException(e);}
+   try(InputStream input=new ParcelFileDescriptor.AutoCloseInputStream(pipe[0]);OutputStream output=new FileOutputStream(new File(getContext().getExternalFilesDir(null),"slow-output.zip"))){Thread.sleep(id.equals("slow5")?5000:2200);byte[] bytes=new byte[8192];int n;while((n=input.read(bytes))!=-1)output.write(bytes,0,n);}catch(Exception e){throw new RuntimeException(e);}
   }).start();return pipe[1];}catch(IOException e){throw new FileNotFoundException(e.toString());}
  }
- public String getType(Uri uri){return "application/zip";} public Cursor query(Uri u,String[]p,String s,String[]a,String o){return null;}public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}public int update(Uri u,ContentValues v,String s,String[]a){throw new UnsupportedOperationException();}public int delete(Uri u,String s,String[]a){throw new UnsupportedOperationException();}
 }

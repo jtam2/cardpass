@@ -264,9 +264,24 @@ public final class MainActivity extends Activity {
             String name = saving;
             saving = null;
             if (result == RESULT_OK && data != null && data.getData() != null && name != null) {
+                if (!validSaveDestination(data)) {
+                    message("Could not save the ZIP: Android returned an unsupported or unauthorized destination. Your batch is intact.");
+                    return;
+                }
                 saveExport(name, data.getData());
             }
         }
+    }
+
+    private boolean validSaveDestination(Intent result) {
+        Uri uri = result.getData();
+        if (!"content".equals(uri.getScheme())
+                || (result.getFlags() & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == 0
+                || !android.provider.DocumentsContract.isDocumentUri(this, uri)) return false;
+        android.content.pm.ProviderInfo provider = getPackageManager().resolveContentProvider(uri.getAuthority(), 0);
+        return provider != null && provider.applicationInfo.uid != android.os.Process.myUid()
+                && checkUriPermission(uri, android.os.Process.myPid(), android.os.Process.myUid(),
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 
     private void saveExport(String name, Uri destinationUri) {

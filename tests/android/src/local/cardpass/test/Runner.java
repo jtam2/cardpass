@@ -6,6 +6,7 @@ public class Runner extends Instrumentation {
  void ok(boolean value,String message){if(!value)throw new AssertionError(message);checks++;log.append("PASS ").append(message).append('\n');}
  void note(String message){log.append(message).append('\n');}
  String js(String code)throws Exception {CountDownLatch done=new CountDownLatch(1);String[] value={null};runOnMainSync(()->web.evaluateJavascript(code,v->{value[0]=v;done.countDown();}));if(!done.await(10,TimeUnit.SECONDS))throw new Exception("JS timeout");return value[0];}
+ void grantDestination(String id)throws Exception {getTargetContext().startActivity(new Intent().setClassName("local.cardpass.test","local.cardpass.test.GrantActivity").putExtra("document",id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));Thread.sleep(1000);}
  void pause()throws Exception {Thread.sleep(350);}
  void click(String label)throws Exception {String v=js("(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent==="+JSONObject.quote(label)+"||b.getAttribute('aria-label')==="+JSONObject.quote(label)+");if(!b||b.disabled)return false;b.click();return true})()");ok("true".equals(v),"Clickable: "+label);pause();}
  void contains(String text)throws Exception {ok(js("document.body.innerText.includes("+JSONObject.quote(text)+")").equals("true"),"UI shows "+text);}
