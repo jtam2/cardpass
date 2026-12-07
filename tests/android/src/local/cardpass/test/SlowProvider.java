@@ -8,7 +8,7 @@ public class SlowProvider extends DocumentsProvider {
  public Cursor queryChildDocuments(String id,String[] p,String sort){return queryDocument(id,p);}
  public ParcelFileDescriptor openDocument(String id,String mode,CancellationSignal signal)throws FileNotFoundException {
   try {ParcelFileDescriptor[] pipe=ParcelFileDescriptor.createPipe();new Thread(()->{
-   try(InputStream input=new ParcelFileDescriptor.AutoCloseInputStream(pipe[0]);OutputStream output=new FileOutputStream(new File(getContext().getExternalFilesDir(null),"slow-output.zip"))){Thread.sleep(id.equals("slow5")?5000:2200);byte[] bytes=new byte[8192];int n;while((n=input.read(bytes))!=-1)output.write(bytes,0,n);}catch(Exception e){throw new RuntimeException(e);}
+   try(InputStream input=new ParcelFileDescriptor.AutoCloseInputStream(pipe[0]);OutputStream output=new FileOutputStream(new File(getContext().getExternalFilesDir(null),"slow-output.zip"))){if(id.equals("stalled")) { File release=new File(getContext().getExternalFilesDir(null),"release-stall"); while(!release.exists()) Thread.sleep(100); } else Thread.sleep(id.equals("slow5")?5000:2200);byte[] bytes=new byte[8192];int n;while((n=input.read(bytes))!=-1)output.write(bytes,0,n);}catch(Exception e){throw new RuntimeException(e);}
   }).start();return pipe[1];}catch(IOException e){throw new FileNotFoundException(e.toString());}
  }
 }

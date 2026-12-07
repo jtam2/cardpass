@@ -111,7 +111,7 @@ public final class MainActivity extends Activity {
 
     boolean applyExportState(boolean busy, String text) {
         if (!ready || isDestroyed()) return false;
-        web.evaluateJavascript(busy ? "window.exportBusy()" : "window.exportIdle()", null);
+        web.evaluateJavascript(busy ? "window.exportBusy(" + ExportJob.canCancel() + ")" : "window.exportIdle()", null);
         if (text != null) message(text);
         return true;
     }
@@ -212,6 +212,8 @@ public final class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface public void cancelExport() { runOnUiThread(() -> ExportJob.cancel(MainActivity.this)); }
+
         @JavascriptInterface public void export(String pairs, boolean save) {
             runOnUiThread(() -> startExport(pairs, save));
         }
@@ -304,7 +306,11 @@ public final class MainActivity extends Activity {
                 if (destination == null) throw new IOException("Destination unavailable");
                 byte[] buffer = new byte[65536];
                 int count;
-                while ((count = source.read(buffer)) != -1) destination.write(buffer, 0, count);
+                while ((count = source.read(buffer)) != -1) {
+                    if (Thread.currentThread().isInterrupted()) throw new IOException("Save canceled.");
+                    destination.write(buffer, 0, count);
+                }
+                if (Thread.currentThread().isInterrupted()) throw new IOException("Save canceled.");
                 destination.flush();
             }
             return "saved";

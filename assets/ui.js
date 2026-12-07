@@ -16,6 +16,7 @@ let view = state?.active ? 'front' : 'list';
 let capturing = false;
 let waitingCamera = false;
 let exporting = false;
+let cancelSave = false;
 let retryCapture = null;
 let observer;
 
@@ -126,8 +127,8 @@ window.capturePending = () => {
   window.nativeMessage('A photo is still pending. Finish it in your camera, or cancel the pending capture here to retry.');
   render();
 };
-window.exportBusy = () => { exporting = true; render(); };
-window.exportIdle = () => { exporting = false; render(); };
+window.exportBusy = (canCancel = false) => { exporting = true; cancelSave = canCancel; render(); };
+window.exportIdle = () => { exporting = false; cancelSave = false; render(); };
 
 function photo(file, label) {
   const figure = element('figure');
@@ -228,6 +229,7 @@ function render() {
   }
   const batch = state.batches.find((item) => item.id === state.active);
   const blocked = capturing || exporting;
+  if (exporting && cancelSave) button(main, 'Cancel save', () => native.cancelExport());
   if (waitingCamera) button(main, 'Cancel pending capture', () => native.cancelCapture());
   if (retryCapture) button(main, 'Retry saving captured photo', () => window.receiveCapture(retryCapture));
   if (view === 'list' || !batch) {
